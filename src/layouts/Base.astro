@@ -2,35 +2,26 @@
 import "../styles/global.css";
 import { STREAM_URL } from "@config/constants";
 import MainNav from "@components/MainNav.astro";
-
-interface Props {
-    title: string;
-    description: string;
-    image?: string;
-}
-
-const { title, description, image } = Astro.props;
 ---
 
 <!DOCTYPE html>
 <html lang="rs">
 
 <head>
-  
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <title>Studio 63, Fakultet dramskih umetnosti</title>
+    
     <meta property="og:title" content="Studio 63, Fakultet dramskih umetnosti">
     <meta property="og:site_name" content="Studio 63">
-    <meta property="og:url" content="">
-    <meta property="og:description" content="Slušajte studentski radijksi eksperiment studenata Katedre za snimanje i dizajn zvuka. Uživo 16.1.2026.">
-    <meta property="og:type" content="website">
+    <meta property="og:description" content="Slušajte studentski radijksi eksperiment studenata Katedre za snimanje i dizajn zvuka.">
     <meta property="og:image" content="plakat2.png">
-    <meta name="description" content="Slušajte studentski radijksi eksperiment studenata Katedre za snimanje i dizajn zvuka. Uživo 16.1.2026.">
-    <meta name="author" content="Studio 63, FDU">
+    <meta name="description" content="Slušajte studentski radijksi eksperiment studenata Katedre za snimanje i dizajn zvuka.">
     
     <link rel="preconnect" href="https://fonts.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <script src="/scripts/vendor.js" defer></script>
 </head>
 
 <body>
@@ -53,7 +44,6 @@ const { title, description, image } = Astro.props;
         <div class='footer'> 
             <a href={STREAM_URL}>Direktan link do streama</a>
         </div>
-        <script type="module" src="/src/scripts/vendor.js"></script>
-        <script type="module" src="/src/scripts/site.js"></script>
-    </body>   
-</html>    
+        <script src="/scripts/site.js" client:load defer></script>
+    </body>
+    </html>

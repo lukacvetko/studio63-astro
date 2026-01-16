@@ -7,7 +7,8 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "bundle-vendor": "vite build --config vite.vendor.config.js",
+    "build": "npm run bundle-vendor && astro build",
     "preview": "astro preview",
     "compress": "parallel 'echo {} && mogrify -resize 1920x1080 -quality 90 {}' ::: src/assets/images/*",
     "astro": "astro"
