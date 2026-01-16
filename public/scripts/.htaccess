@@ -1,0 +1,43 @@
+
+RewriteEngine on
+RewriteCond %{HTTP_HOST} ^studio63\.rs$ [OR]
+RewriteCond %{HTTP_HOST} ^www\.studio63\.rs$
+RewriteRule ^signali\/?(.*)$ "https\:\/\/docs\.google\.com\/forms\/d\/e\/1FAIpQLSfL7odGoGUN5Ti3EbCiNbXgVLr\-RXauXn8ncjUxQoofbNTL5g\/viewform$1" [R=302,L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|css)$">
+    Header set Cache-Control "public, max-age=180, must-revalidate"
+  </FilesMatch>
+
+  <FilesMatch "\.(js)$">
+    Header set Cache-Control "public, max-age=180, must-revalidate"
+  </FilesMatch>
+
+  <FilesMatch "\.(png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|otf)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+
+  ExpiresByType text/html "access plus 3 minutes"
+  ExpiresByType text/css "access plus 3 minutes"
+  ExpiresByType application/javascript "access plus 3 minutes"
+
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header unset ETag
+</IfModule>
+
+FileETag MTime Size
+
+<IfModule LiteSpeed>
+  CacheLookup on
+</IfModule>
