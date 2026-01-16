@@ -11,11 +11,11 @@ export const mainNav = [
   },
   {
     label: "Program",
-    href: "/2026/program",
+    href: "/program/2026-01-16",
   },
   {
     label: "O nama",
-    href: "/o_nama",
+    href: "/o-nama",
   },
   {
     label: "Dimni signali",
