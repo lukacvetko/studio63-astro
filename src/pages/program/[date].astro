@@ -1,0 +1,41 @@
+---
+import Base from "@layouts/Base.astro";
+
+import { getCollection } from "astro:content";
+import EpisodeCard from "@components/EpisodeCard.astro";
+import { normalizeEpisode } from "@scripts/time";
+
+export async function getStaticPaths() {
+  const schedules = await getCollection("schedule");
+
+  return schedules.map((s) => ({
+    params: { date: s.data.date },
+    props: { schedule: s.data },
+  }));
+}
+
+const { schedule } = Astro.props;
+
+const episodes = schedule.episodes
+  .map((ep) => {
+    const { start, end } = normalizeEpisode(schedule.date, ep);
+    return { ...ep, start, end };
+  })
+  .sort((a, b) => a.start.getTime() - b.start.getTime());
+---
+
+<Base>
+    <main class="container my-5">
+      <h1 class="mb-4">Program {schedule.date}</h1>
+
+      <div class="row g-4">
+        {episodes.map((ep) => (
+          <div class="col-12 col-md-6 col-lg-4">
+            <EpisodeCard {...ep} />
+          </div>
+        ))}
+      </div>
+    </main>
+  </body>
+</html>
+</Base>
