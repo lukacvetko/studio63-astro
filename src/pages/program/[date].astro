@@ -1,41 +1,40 @@
 ---
 import Base from "@layouts/Base.astro";
+import EpisodeCard from "@components/EpisodeCard.astro";
 
 import { getCollection } from "astro:content";
-import EpisodeCard from "@components/EpisodeCard.astro";
-import { normalizeEpisode } from "@scripts/time";
 
 export async function getStaticPaths() {
   const schedules = await getCollection("schedule");
 
-  return schedules.map((s) => ({
-    params: { date: s.data.date },
-    props: { schedule: s.data },
+  return schedules.map((schedule) => ({
+    params: { date: schedule.data.date }, // Paths: /program/2026-01-16, /program/2026-01-17, etc.
   }));
 }
 
-const { schedule } = Astro.props;
+const { date } = Astro.params;
 
-const episodes = schedule.episodes
-  .map((ep) => {
-    const { start, end } = normalizeEpisode(schedule.date, ep);
-    return { ...ep, start, end };
-  })
-  .sort((a, b) => a.start.getTime() - b.start.getTime());
+const schedule = (await getCollection("schedule")).find((s) => s.data.date === date)?.data;
+
+const episodes = schedule
+  ? schedule.episodes.sort((a, b) => a.start.localeCompare(b.start)) // Sort by start time
+  : [];
 ---
-
-<Base>
-    <main class="container my-5">
-      <h1 class="mb-4">Program {schedule.date}</h1>
-
-      <div class="row g-4">
-        {episodes.map((ep) => (
-          <div class="col-12 col-md-6 col-lg-4">
-            <EpisodeCard {...ep} />
-          </div>
-        ))}
-      </div>
+<Base
+  title="Program"
+>
+      <h1 class="mb-4">Program {date}</h1>
+      {episodes.length > 0 ? (
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+          {episodes.map((episode) => (
+            <div class="col">
+              <EpisodeCard {...episode} scheduleDate={date} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p>Nema programa.</p>
+      )}
     </main>
   </body>
-</html>
 </Base>
