@@ -444,7 +444,7 @@ header
   -o-transition: all 0.4s;
   -webkit-transition: all 0.4s;
   transition: all 0.4s;
-  background-color: var(--main-color);
+  background-color: var(--color-main);
   display: block;
   position: absolute;
   width: 30px;
@@ -455,7 +455,7 @@ header
 .background-header .main-nav .menu-trigger span,
 .background-header .main-nav .menu-trigger span:before,
 .background-header .main-nav .menu-trigger span:after {
-  background-color: #1e1e1e;
+  background-color: var(--color-main);
 }
 
 .header-area .main-nav .menu-trigger span:before,
@@ -464,7 +464,7 @@ header
   -o-transition: all 0.4s;
   -webkit-transition: all 0.4s;
   transition: all 0.4s;
-  background-color: var(--main-color);
+  background-color: var(--color-main);
   display: block;
   position: absolute;
   width: 30px;
@@ -475,7 +475,7 @@ header
 
 .background-header .main-nav .menu-trigger span:before,
 .background-header .main-nav .menu-trigger span:after {
-  background-color: var(--main-color);
+  background-color: var(--color-main);
 }
 
 .header-area .main-nav .menu-trigger span:before,
@@ -516,11 +516,11 @@ header
   -ms-transform: translateY(6px) translateX(1px) rotate(45deg);
   -webkit-transform: translateY(6px) translateX(1px) rotate(45deg);
   transform: translateY(6px) translateX(1px) rotate(45deg);
-  background-color: #1e1e1e;
+  background-color: var(--color-main);
 }
 
 .background-header .main-nav .menu-trigger.active span:before {
-  background-color: #1e1e1e;
+  background-color: var(--color-main);
 }
 
 .header-area .main-nav .menu-trigger.active span:after {
@@ -528,11 +528,11 @@ header
   -ms-transform: translateY(-6px) translateX(1px) rotate(-45deg);
   -webkit-transform: translateY(-6px) translateX(1px) rotate(-45deg);
   transform: translateY(-6px) translateX(1px) rotate(-45deg);
-  background-color: #1e1e1e;
+  background-color: var(--color-main);
 }
 
 .background-header .main-nav .menu-trigger.active span:after {
-  background-color: #1e1e1e;
+  background-color: var(--color-main);
 }
 
 .header-area.header-sticky {
@@ -544,7 +544,7 @@ header
 }
 
 .header-area.header-sticky .nav li a.active {
-  color: #000 !important;
+  color: white !important;
 }
 
 @media (max-width: 1200px) {
@@ -585,7 +585,7 @@ header
   }
   .header-area.header-sticky .nav li a:hover,
   .header-area.header-sticky .nav li a.active {
-    color: #000 !important;
+    color: var(--color-second);
     opacity: 1;
   }
   .header-area.header-sticky .nav li.search-icon a {
@@ -631,8 +631,8 @@ header
   }
   .header-area .main-nav .nav li {
     width: 100%;
-    background: #fff;
-    border-bottom: 1px solid #e7e7e7;
+    background: black;
+    border-bottom: 1px solid var(--color-main);
     padding-left: 0px !important;
     padding-right: 0px !important;
   }
@@ -641,12 +641,12 @@ header
     line-height: 50px !important;
     padding: 0px !important;
     border: none !important;
-    background: #f7f7f7 !important;
-    color: #191a20 !important;
+    background: black !important;
+    color: var(--color-main) !important;
   }
   .header-area .main-nav .nav li a:hover {
-    background: #eee !important;
-    color: #000 !important;
+    background: var(--color-dark) !important;
+    color: var(--color-second) !important;
   }
   .header-area .main-nav .nav li.has-sub ul.sub-menu {
     position: relative;
