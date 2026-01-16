@@ -1,0 +1,19 @@
+{
+  "name": "studio63.rs",
+  "version": "0.2.0",
+  "description": "Website of the yearly students' radio experiment at the Faculty of Dramatic Arts in Belgrade, run by Sound Design students.",
+  "license": "UNLICENSED",
+  "author": "",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "compress": "parallel 'echo {} && mogrify -resize 1920x1080 -quality 90 {}' ::: src/assets/images/*",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "astro": "^5.16.9",
+    "bootstrap": "^5.3.8"
+  }
+}

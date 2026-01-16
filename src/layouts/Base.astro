@@ -1,0 +1,57 @@
+---
+import "../styles/global.css";
+import { STREAM_URL } from "@config/constants";
+import MainNav from "@components/MainNav.astro";
+
+interface Props {
+    title: string;
+    description: string;
+    image?: string;
+}
+
+const { title, description, image } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="rs">
+
+<head>
+  
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <title>Studio 63, Fakultet dramskih umetnosti</title>
+    <meta property="og:title" content="Studio 63, Fakultet dramskih umetnosti">
+    <meta property="og:site_name" content="Studio 63">
+    <meta property="og:url" content="">
+    <meta property="og:description" content="Slušajte studentski radijksi eksperiment studenata Katedre za snimanje i dizajn zvuka. Uživo 16.1.2026.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="plakat2.png">
+    <meta name="description" content="Slušajte studentski radijksi eksperiment studenata Katedre za snimanje i dizajn zvuka. Uživo 16.1.2026.">
+    <meta name="author" content="Studio 63, FDU">
+    
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- ***** Header Area Start ***** -->
+    <header class="header-area header-sticky wow slideInDown" data-wow-duration="0.75s" data-wow-delay="0s">
+        <div class="container">
+            <div class="row">
+                <div class="col-12">
+                    <MainNav />
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- ***** Header Area End ***** -->
+    
+    <div class="main-banner">
+        <div class="container">
+            <slot />
+        </div>  
+        <div class='footer'> 
+            <a href={STREAM_URL}>Direktan link do streama</a>
+        </div>
+    </body>   
+</html>    

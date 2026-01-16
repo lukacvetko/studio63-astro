@@ -1,0 +1,60 @@
+---
+import { STREAM_URL } from "@config/constants";
+import Base from "../layouts/Base.astro";
+
+import FrontpageLogo from "@assets/2026/logo-frontpage.png";
+import ScheduleImage from "@assets/2026/schedule.png";
+import ShowPromo from "@assets/2026/program/digitalna-ostrva.jpg";
+
+import IgIcon from "@assets/icons/instagram-brands.png";
+import FbIcon from "@assets/icons/facebook-brands.png";
+import YtIcon from "@assets/icons/youtube-brands.png";
+import MailIcon from "@assets/icons/envelope-solid.png";
+
+const SHOW_PROMO_LINK = "https://docs.google.com/forms/d/e/1FAIpQLSfL7odGoGUN5Ti3EbCiNbXgVLr-RXauXn8ncjUxQoofbNTL5g/viewform";
+
+---
+
+<Base
+title = "Početna"
+>
+
+<div class="row">
+  <div class="col-lg-12">
+    <div class="top-text header-text text-center">
+      <audio id="stream" preload="none" controls="" class='audio-player'>
+        <source src={STREAM_URL} type="audio/mpeg">
+      </audio>
+    </div>
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-5 text-center">
+    <a href="/2026/program"></a><img src={ScheduleImage.src} title="Dnevni program" alt="Dnevni program"></a>
+    <a class="btn btn-dark w-100" href="/2026/program">Više o progrmau</a>
+  </div>
+  <div class="col-lg-2 d-flex align-items-center justify-content-center text-center">
+    <img src={FrontpageLogo.src} class='top-text-logo'>
+  </div>
+  <div class="show-promo col-lg-5 text-center">
+    <a href={SHOW_PROMO_LINK}><img src={ShowPromo.src} /></a>
+    <a class="btn btn-dark w-100" href={SHOW_PROMO_LINK} target="_blank" role="button">Ostavi poruku</a>
+  </div>
+</div>
+<div class="row">
+  <div class="col-lg-10 offset-lg-1">
+    <ul class="categories">
+      <li><a target="_blank" href="https://www.instagram.com/studio63fdu/"><span class="icon"><img src={IgIcon.src} alt="Instagram"></span> </a></li>
+      <li><a target="_blank" href="https://www.facebook.com/studio63fdu"><span class="icon"><img src={FbIcon.src} alt="Facebook"></span> </a></li>
+      <li><a target="_blank" href="https://www.youtube.com/@studio63fdu"><span class="icon"><img src={YtIcon.src} alt="YouTube"></span> </a></li>
+      <li><a target="_blank" href="mailto:program@studio63.rs"><span class="icon"><img src={MailIcon.src} alt="E-mail"></span></a></li>
+    </ul>
+  </div>
+</div>>
+</Base>
+
+<style>
+.show-promo img {
+  width: 95%;
+}
+</style>

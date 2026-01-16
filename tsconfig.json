@@ -1,0 +1,17 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["build"],
+  "compilerOptions": {
+    "strictNullChecks": true,
+    "baseUrl": "./src",
+    "paths": {
+      "@assets/*": ["assets/*"],
+      "@config/*": ["../config/*"],
+      "@content/*": ["content/*"],
+      "@scripts/*": ["scripts/*"],
+      "@layouts/*": ["layouts/*"],
+      "@components/*": ["components/*"]
+    }
+  }
+}

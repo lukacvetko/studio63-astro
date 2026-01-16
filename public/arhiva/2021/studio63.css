@@ -1,0 +1,142 @@
+/* latin-ext */
+@font-face {
+  font-family: 'Righteous';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/righteous-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Righteous';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/righteous-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+html, body {
+  margin: 0;
+  background-color:  white;
+  color: black;
+  font-family: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", Tahoma, sans-serif;;
+  font-size: 16px;
+}
+
+/*
+ * General 
+*/
+
+a, a:hover, a:visited {
+  color: rgb(237 114 37);
+}
+
+.container {
+  width: 100vw;
+}
+
+.container:after {
+  clear: both;
+  content: "";
+  display: block;
+}
+
+.content {
+  margin: 10px auto;
+  width: 100vw;
+}
+
+.content .title, .content > div, .content > p {
+  padding-left: 16px;
+  padding-right:  8px;
+}
+
+.title {
+  float:left;
+  margin-bottom:  15px;
+}
+
+.poster {
+  padding: 0;
+  width:  100vw;
+}
+
+.poster img {
+  width:  100%;
+}
+
+.audio-controls, .description {
+  clear: left;
+}
+
+#stream-toggle {
+  color: white;
+  font-family: 'Righteous';
+  font-size: 1.3em;
+  text-align: left;
+  background-color:  inherit;
+  margin: 0em;
+  padding: 1px 6px;
+  border-width: 0px;
+}
+
+.audio-element {
+  display:  none;
+}
+
+/*
+ * Volume #2 (2022-12-29) 
+*/
+
+#volume-2 .title img {
+  width: 100%;
+}
+
+/*
+ * World Radio Day 2022 
+*/
+
+#wrd-2022 {
+  padding: 30px 0;
+  color: white;
+  background-color: black;
+}
+
+#wrd-2022 a, #wrd-2022 a:hover, #wrd-2022 a:visited, #wrd-2022 a:link {
+  color: white;
+  text-decoration: underline;
+}
+
+#wrd-2022 h2 {
+  font-family: 'Righteous';
+  font-size: 3,5em;
+  text-transform: uppercase;
+}
+
+#wrd-2022 h2 .sub {
+  font-size:  0.7em;
+}
+
+#wrd-2022 h2 {
+  margin-bottom: 0px;
+}
+
+/* Bigger than tablet/desktop */
+
+@media screen and (min-device-width: 1024px) {
+  .content {
+    width:  800px;
+  }
+
+  .poster {
+    float: right;
+    width: 50%;
+    margin-left: 15px;
+  }
+
+  #volume-2 .title img {
+    width: 310px;
+  }
+}
