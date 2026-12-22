@@ -1,0 +1,288 @@
+
+---
+---
+
+<div
+  class="site-lightbox"
+  data-site-lightbox
+  hidden
+  aria-hidden="true"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Uvećana slika"
+>
+  <button
+    type="button"
+    class="site-lightbox-close"
+    data-lightbox-close
+    aria-label="Zatvori sliku"
+  >×</button>
+
+  <button
+    type="button"
+    class="site-lightbox-arrow site-lightbox-prev"
+    data-lightbox-prev
+    aria-label="Prethodni poster"
+    hidden
+  >‹</button>
+
+  <img class="site-lightbox-image" data-lightbox-image src="" alt="" />
+
+  <button
+    type="button"
+    class="site-lightbox-arrow site-lightbox-next"
+    data-lightbox-next
+    aria-label="Sledeći poster"
+    hidden
+  >›</button>
+</div>
+
+<script>
+  const lightbox = document.querySelector<HTMLElement>("[data-site-lightbox]");
+
+  if (lightbox && lightbox.dataset.initialized !== "true") {
+    lightbox.dataset.initialized = "true";
+
+    const enlargedImage =
+      lightbox.querySelector<HTMLImageElement>("[data-lightbox-image]");
+    const closeButton =
+      lightbox.querySelector<HTMLButtonElement>("[data-lightbox-close]");
+    const prevButton =
+      lightbox.querySelector<HTMLButtonElement>("[data-lightbox-prev]");
+    const nextButton =
+      lightbox.querySelector<HTMLButtonElement>("[data-lightbox-next]");
+
+    let currentImages: HTMLImageElement[] = [];
+    let currentIndex = 0;
+
+    const displayImage = (index: number) => {
+      if (!enlargedImage || currentImages.length === 0) return;
+
+      currentIndex = (index + currentImages.length) % currentImages.length;
+
+      const image = currentImages[currentIndex];
+
+      enlargedImage.src = image.currentSrc || image.src;
+      enlargedImage.alt = image.alt || "Uvećana slika";
+
+      const hasMultipleImages = currentImages.length > 1;
+
+      if (prevButton) prevButton.hidden = !hasMultipleImages;
+      if (nextButton) nextButton.hidden = !hasMultipleImages;
+    };
+
+    const closeLightbox = () => {
+      lightbox.hidden = true;
+      lightbox.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+
+      currentImages = [];
+      currentIndex = 0;
+    };
+
+    const openLightbox = (image: HTMLImageElement) => {
+      const group = image.dataset.lightboxGroup;
+
+      if (group) {
+        currentImages = Array.from(
+          document.querySelectorAll<HTMLImageElement>(
+            `img[data-lightbox][data-lightbox-group="${group}"]`
+          )
+        );
+      } else {
+        currentImages = [image];
+      }
+
+      currentIndex = currentImages.indexOf(image);
+
+      if (currentIndex < 0) {
+        currentImages = [image];
+        currentIndex = 0;
+      }
+
+      displayImage(currentIndex);
+
+      lightbox.hidden = false;
+      lightbox.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+
+      closeButton?.focus();
+    };
+
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+
+      if (!(target instanceof Element)) return;
+
+      const image = target.closest<HTMLImageElement>("img[data-lightbox]");
+
+      if (!image) return;
+
+      event.preventDefault();
+      openLightbox(image);
+    });
+
+    closeButton?.addEventListener("click", closeLightbox);
+
+    prevButton?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      displayImage(currentIndex - 1);
+    });
+
+    nextButton?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      displayImage(currentIndex + 1);
+    });
+
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) closeLightbox();
+    });
+
+    enlargedImage?.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (lightbox.hidden) return;
+
+      if (event.key === "Escape") {
+        closeLightbox();
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        displayImage(currentIndex - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        displayImage(currentIndex + 1);
+      }
+    });
+  }
+</script>
+
+<style is:global>
+  .site-lightbox[hidden] {
+    display: none !important;
+  }
+
+  .site-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    padding: 3.5rem 5rem 1rem;
+    background-color: rgba(0, 0, 0, 0.94);
+    cursor: zoom-out;
+  }
+
+  .site-lightbox-image {
+    display: block;
+    width: auto !important;
+    height: auto !important;
+    max-width: 80vw !important;
+    max-height: 88vh !important;
+    object-fit: contain;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    cursor: default;
+  }
+
+  .site-lightbox-close {
+    position: absolute;
+    top: 1rem;
+    right: 1.25rem;
+    width: 46px;
+    height: 46px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 2px solid #F2E6D8;
+    border-radius: 0;
+    background-color: #C65A0F;
+    color: #FFFFFF;
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 3;
+  }
+
+  .site-lightbox-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 48px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 2px solid #F2E6D8;
+    border-radius: 0;
+    background-color: #C65A0F;
+    color: #FFFFFF;
+    font-size: 2rem;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .site-lightbox-arrow:hover {
+    background-color: #F2E6D8;
+    color: #292522;
+  }
+
+  .site-lightbox-arrow[hidden] {
+    display: none !important;
+  }
+
+  /*
+    Poster maksimalno zauzima 80vw.
+    Strelice su na polovini prostora između ivice ekrana
+    i odgovarajuće ivice postera.
+  */
+  .site-lightbox-prev {
+    left: calc((100vw - min(80vw, 1000px)) / 4 - 18px);
+  }
+
+  .site-lightbox-next {
+    right: calc((100vw - min(80vw, 1000px)) / 4 - 18px);
+  }
+
+  img[data-lightbox] {
+    cursor: zoom-in;
+  }
+
+  @media (max-width: 600px) {
+    .site-lightbox {
+      padding: 4rem 0.5rem 1rem;
+    }
+
+    .site-lightbox-image {
+      max-width: 88vw !important;
+      max-height: 82vh !important;
+    }
+
+    .site-lightbox-arrow {
+      position: fixed;
+      top: auto;
+      bottom: 1rem;
+      transform: none;
+      width: 38px;
+      height: 38px;
+      font-size: 1.7rem;
+    }
+
+    .site-lightbox-prev {
+      left: calc(50% - 42px);
+    }
+
+    .site-lightbox-next {
+      right: calc(50% - 42px);
+    }
+  }
+</style>

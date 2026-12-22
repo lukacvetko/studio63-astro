@@ -1,0 +1,464 @@
+---
+import type { ImageMetadata } from "astro";
+import { getCollection } from "astro:content";
+import slugify from "slugify";
+
+// Učitavanje originalnih postera
+const posterFiles = import.meta.glob<{ default: ImageMetadata }>(
+  "/src/assets/gen24-25/program/*.{jpg,jpeg,png}",
+  { eager: true }
+);
+
+// Učitavanje i sortiranje rasporeda
+const schedules = await getCollection("schedule");
+
+const sortedSchedules = [...schedules].sort((a, b) =>
+  a.data.date.localeCompare(b.data.date)
+);
+
+// Priprema dugmadi za izbor dana
+const dayOptions = sortedSchedules.slice(0, 2).map((schedule, index) => ({
+  date: schedule.data.date,
+  label: `DAN ${String(index + 1).padStart(2, "0")}`
+}));
+
+// Sortiranje emisija po datumima i satnici
+const orderedEpisodes = sortedSchedules.flatMap((schedule) =>
+  [...schedule.data.episodes]
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((episode) => ({
+      ...episode,
+      scheduleDate: schedule.data.date
+    }))
+);
+
+// Povezivanje postera sa emisijama preko naslova
+const posters = orderedEpisodes.flatMap((episode) => {
+  const episodeSlug = slugify(episode.title, {
+    lower: true,
+    strict: true
+  });
+
+  const matchingImage = Object.entries(posterFiles).find(([path]) => {
+    const filename =
+      path.split("/").pop()?.replace(/\.(jpg|jpeg|png)$/i, "") ?? "";
+
+    return slugify(filename, {
+      lower: true,
+      strict: true
+    }) === episodeSlug;
+  });
+
+  return matchingImage
+    ? [{
+        image: matchingImage[1].default,
+        title: episode.title,
+        date: episode.scheduleDate,
+        start: episode.start
+      }]
+    : [];
+});
+---
+
+<section class="poster-carousel" data-poster-carousel>
+  <div class="poster-heading">
+    <span class="poster-number">02</span>
+    <h2 class="poster-title">POSTERI EMISIJA</h2>
+  </div>
+
+  {posters.length > 0 ? (
+    <>
+      <div class="poster-window">
+        <div class="poster-track" data-poster-track>
+          {posters.map((poster) => (
+            <div
+              class="poster-slide"
+              data-poster-date={poster.date}
+              hidden={poster.date !== dayOptions[0]?.date}
+            >
+             <img
+  src={poster.image.src}
+  alt={`Poster: ${poster.title}`}
+  class="poster-image"
+  loading="eager"
+  decoding="async"
+  data-lightbox
+  data-lightbox-group="posters"
+/>
+              <p class="poster-caption">{poster.title}</p>
+
+              <p class="poster-date">
+                {poster.date.split("-").reverse().join(".")} · {poster.start}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <p class="poster-empty" data-poster-empty hidden>
+        Nema postera za ovaj dan.
+      </p>
+
+      <div class="poster-controls">
+        {dayOptions[0] && (
+          <button
+            type="button"
+            class="poster-day-button"
+            data-poster-day={dayOptions[0].date}
+            aria-pressed="true"
+          >
+            <span>{dayOptions[0].label}</span>
+            <small>{dayOptions[0].date.split("-").reverse().join(".")}</small>
+          </button>
+        )}
+
+        <div class="poster-arrows">
+          <button
+            type="button"
+            data-poster-prev
+            aria-label="Prethodni poster"
+          >
+            ‹
+          </button>
+
+          <button
+            type="button"
+            data-poster-next
+            aria-label="Sledeći poster"
+          >
+            ›
+          </button>
+        </div>
+
+        {dayOptions[1] && (
+          <button
+            type="button"
+            class="poster-day-button"
+            data-poster-day={dayOptions[1].date}
+            aria-pressed="false"
+          >
+            <span>{dayOptions[1].label}</span>
+            <small>{dayOptions[1].date.split("-").reverse().join(".")}</small>
+          </button>
+        )}
+      </div>
+    </>
+  ) : (
+    <p>Nema postera za emisije.</p>
+  )}
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-poster-carousel]").forEach((carousel) => {
+    if (carousel.dataset.carouselInitialized === "true") return;
+    carousel.dataset.carouselInitialized = "true";
+
+    const track = carousel.querySelector<HTMLElement>("[data-poster-track]");
+    const prev = carousel.querySelector<HTMLButtonElement>("[data-poster-prev]");
+    const next = carousel.querySelector<HTMLButtonElement>("[data-poster-next]");
+    const emptyMessage = carousel.querySelector<HTMLElement>("[data-poster-empty]");
+
+    const dayButtons = Array.from(
+      carousel.querySelectorAll<HTMLButtonElement>("[data-poster-day]")
+    );
+
+    if (!track) return;
+
+    const slides = Array.from(
+      track.querySelectorAll<HTMLElement>(".poster-slide")
+    );
+
+    let activeDate = dayButtons[0]?.dataset.posterDay ?? "";
+    let currentIndex = 0;
+
+    const getVisibleSlides = () =>
+      slides.filter((slide) => slide.dataset.posterDate === activeDate);
+
+    const update = () => {
+      const visibleSlides = getVisibleSlides();
+
+      if (currentIndex >= visibleSlides.length) {
+        currentIndex = 0;
+      }
+
+      slides.forEach((slide) => {
+        slide.hidden = slide.dataset.posterDate !== activeDate;
+      });
+
+      if (emptyMessage) {
+        emptyMessage.hidden = visibleSlides.length > 0;
+      }
+
+      if (prev) prev.hidden = visibleSlides.length <= 1;
+      if (next) next.hidden = visibleSlides.length <= 1;
+
+      track.style.transform =
+        `translate3d(${-currentIndex * track.clientWidth}px, 0, 0)`;
+    };
+
+    dayButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const selectedDate = button.dataset.posterDay;
+        if (!selectedDate) return;
+
+        activeDate = selectedDate;
+        currentIndex = 0;
+
+        dayButtons.forEach((dayButton) => {
+          dayButton.setAttribute(
+            "aria-pressed",
+            String(dayButton.dataset.posterDay === activeDate)
+          );
+        });
+
+        update();
+      });
+    });
+
+    prev?.addEventListener("click", () => {
+      const visibleSlides = getVisibleSlides();
+      if (visibleSlides.length <= 1) return;
+
+      currentIndex =
+        (currentIndex - 1 + visibleSlides.length) % visibleSlides.length;
+
+      update();
+    });
+
+    next?.addEventListener("click", () => {
+      const visibleSlides = getVisibleSlides();
+      if (visibleSlides.length <= 1) return;
+
+      currentIndex = (currentIndex + 1) % visibleSlides.length;
+      update();
+    });
+
+    window.addEventListener("resize", update);
+    update();
+  });
+</script>
+
+<style>
+  .poster-carousel {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 1.25rem;
+    background-color: #F2E6D8;
+    color: #292522;
+    border: 3px solid #292522;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .poster-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    text-align: left;
+    min-height: 54px;
+    box-sizing: border-box;
+    border-bottom: 2px solid #D6C5AF;
+    padding-bottom: 0.85rem;
+    margin: 0 0 1rem;
+  }
+
+  .poster-number {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: #C65A0F;
+    line-height: 1;
+  }
+
+  .poster-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #292522;
+  }
+
+  .poster-window {
+    overflow: hidden;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .poster-track {
+    display: flex;
+    width: 100%;
+    transition: transform 0.55s ease-in-out;
+    will-change: transform;
+  }
+
+  .poster-slide {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0.5rem;
+    text-align: center;
+  }
+
+  .poster-slide[hidden] {
+    display: none !important;
+  }
+
+  .poster-image {
+    display: block;
+    box-sizing: border-box;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: min(38vh, 420px);
+    object-fit: contain;
+    margin: 0 auto;
+    border: 3px solid #292522;
+    padding: 6px;
+    background-color: #F2E6D8;
+    box-shadow: 5px 5px 0 #C65A0F;
+    cursor: zoom-in;
+  }
+
+  .poster-caption {
+    margin-top: 0.75rem;
+    margin-bottom: 0.25rem;
+    color: #292522;
+    font-weight: 800;
+  }
+
+  .poster-date {
+    font-size: 0.85rem;
+    color: #51443B;
+    margin-bottom: 0;
+  }
+
+  .poster-empty {
+    text-align: center;
+    color: #51443B;
+    padding: 2rem 0;
+  }
+
+  .poster-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .poster-day-button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 125px;
+    padding: 0.5rem 0.3rem;
+    border: 2px solid #292522;
+    border-radius: 0;
+    background-color: transparent;
+    color: #292522;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .poster-day-button:first-child {
+    justify-self: start;
+  }
+
+  .poster-day-button:last-child {
+    justify-self: end;
+  }
+
+  .poster-day-button span {
+    font-size: 0.85rem;
+    font-weight: 900;
+  }
+
+  .poster-day-button small {
+    font-size: 0.7rem;
+  }
+
+  .poster-day-button[aria-pressed="true"] {
+    background-color: #C65A0F;
+    border-color: #C65A0F;
+    color: #FFFFFF;
+  }
+
+  .poster-day-button:hover {
+    background-color: #292522;
+    border-color: #292522;
+    color: #F2E6D8;
+  }
+
+  .poster-arrows {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .poster-arrows button {
+    width: 38px;
+    height: 38px;
+    border: 2px solid #292522;
+    border-radius: 0;
+    background-color: #C65A0F;
+    color: #FFFFFF;
+    font-size: 1.8rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .poster-arrows button:hover {
+    background-color: #292522;
+    color: #F2E6D8;
+  }
+
+  .poster-arrows button[hidden] {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .poster-track {
+      transition: none;
+    }
+  }
+
+  @media (max-width: 991.98px) {
+    .poster-carousel {
+      height: auto;
+    }
+
+    .poster-image {
+      max-height: min(55vh, 420px);
+    }
+  }
+
+  @media (max-width: 420px) {
+    .poster-controls {
+      gap: 0.25rem;
+    }
+
+    .poster-day-button {
+      padding: 0.4rem 0.2rem;
+    }
+
+    .poster-day-button span {
+      font-size: 0.75rem;
+    }
+
+    .poster-day-button small {
+      font-size: 0.65rem;
+    }
+
+    .poster-arrows button {
+      width: 32px;
+      height: 34px;
+    }
+  }
+</style>

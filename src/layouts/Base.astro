@@ -1,49 +1,207 @@
+
 ---
+import ImageLightbox from "@components/ImageLightbox.astro";
 import "../styles/global.css";
 import { STREAM_URL } from "@config/constants";
 import MainNav from "@components/MainNav.astro";
+import FrontpageLogo from "@assets/gen24-25/logo.png";
+
+const {
+  title = "Studio 63, Fakultet dramskih umetnosti",
+  description = "Slušajte studentski radijski eksperiment studenata Katedre za snimanje i dizajn zvuka.",
+  favicon = FrontpageLogo.src,
+} = Astro.props;
 ---
 
 <!DOCTYPE html>
-<html lang="rs">
+<html lang="sr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, shrink-to-fit=no"
+    />
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <title>Studio 63, Fakultet dramskih umetnosti</title>
-    
-    <meta property="og:title" content="Studio 63, Fakultet dramskih umetnosti">
-    <meta property="og:site_name" content="Studio 63">
-    <meta property="og:description" content="Slušajte studentski radijksi eksperiment studenata Katedre za snimanje i dizajn zvuka.">
-    <meta property="og:image" content="plakat2.png">
-    <meta name="description" content="Slušajte studentski radijksi eksperiment studenata Katedre za snimanje i dizajn zvuka.">
-    
-    <link rel="preconnect" href="https://fonts.gstatic.com">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    
+    <title>{title} | Studio 63</title>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href={favicon} />
+
+    <meta property="og:title" content={`${title} | Studio 63`} />
+    <meta property="og:site_name" content="Studio 63" />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="/plakat2.png" />
+
+    <meta name="description" content={description} />
+
+    <link rel="preconnect" href="https://fonts.gstatic.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@100;200;300;400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+
     <script src="/scripts/vendor.js" defer></script>
-</head>
+  </head>
 
-<body>
-    <!-- ***** Header Area Start ***** -->
-    <header class="header-area header-sticky wow slideInDown" data-wow-duration="0.75s" data-wow-delay="0s">
-        <div class="container">
-            <div class="row">
-                <div class="col-12">
-                    <MainNav />
-                </div>
-            </div>
+  <body>
+    <!-- Header -->
+    <header
+      class="header-area header-sticky wow slideInDown"
+      data-wow-duration="0.75s"
+      data-wow-delay="0s"
+    >
+      <div class="container">
+        <div class="row">
+          <div class="col-12">
+            <MainNav />
+          </div>
         </div>
+      </div>
     </header>
-    <!-- ***** Header Area End ***** -->
-    
+
+    <!-- Glavni sadržaj -->
     <div class="main-banner">
-        <div class="container">
-            <slot />
-        </div>  
-        <div class='footer'> 
-            <a href={STREAM_URL}>Direktan link do streama</a>
-        </div>
-        <script src="/scripts/site.js" client:load defer></script>
-    </body>
-    </html>
+      <div class="container">
+        <slot />
+      </div>
+
+      <div class="footer">
+        <a href={STREAM_URL}>Direktan link do streama</a>
+      </div>
+    </div>
+
+    <!-- Skripte sajta -->
+    <script src="/scripts/site.js" defer></script>
+
+    <!-- Uvećavanje slika -->
+    <ImageLightbox />
+
+    <!-- Mobilni meni -->
+    <script>
+      const initMobileMenu = () => {
+        const header = document.querySelector<HTMLElement>(".header-area");
+        const trigger =
+          header?.querySelector<HTMLElement>(".menu-trigger");
+        const nav =
+          header?.querySelector<HTMLElement>(".main-nav .nav");
+
+        if (!header || !trigger || !nav) {
+          return;
+        }
+
+        // Sprečava dodavanje istih događaja više puta
+        if (trigger.dataset.menuBound === "true") {
+          return;
+        }
+
+        trigger.dataset.menuBound = "true";
+        nav.id = nav.id || "site-mobile-nav";
+
+        trigger.setAttribute("role", "button");
+        trigger.setAttribute("aria-controls", nav.id);
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.setAttribute("aria-label", "Otvori navigaciju");
+        trigger.setAttribute("tabindex", "0");
+
+        const isMobile = () =>
+          window.matchMedia("(max-width: 767px)").matches;
+
+        const isOpen = () =>
+          nav.classList.contains("mobile-menu-open");
+
+        const closeMenu = () => {
+          nav.classList.remove("mobile-menu-open");
+          trigger.classList.remove("active");
+          trigger.setAttribute("aria-expanded", "false");
+          trigger.setAttribute("aria-label", "Otvori navigaciju");
+        };
+
+        const openMenu = () => {
+          nav.classList.add("mobile-menu-open");
+          trigger.classList.add("active");
+          trigger.setAttribute("aria-expanded", "true");
+          trigger.setAttribute("aria-label", "Zatvori navigaciju");
+        };
+
+        const toggleMenu = () => {
+          if (isOpen()) {
+            closeMenu();
+          } else {
+            openMenu();
+          }
+        };
+
+        trigger.addEventListener("click", (event) => {
+          if (!isMobile()) {
+            return;
+          }
+
+          event.preventDefault();
+          event.stopPropagation();
+          toggleMenu();
+        });
+
+        // Podrška za tastaturu ako je okidač link ili drugi element
+        trigger.addEventListener("keydown", (event) => {
+          if (!isMobile()) {
+            return;
+          }
+
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            toggleMenu();
+          }
+        });
+
+        // Zatvaranje kada se izabere stavka navigacije
+        nav.addEventListener("click", (event) => {
+          const target = event.target;
+
+          if (
+            isMobile() &&
+            target instanceof Element &&
+            target.closest("a")
+          ) {
+            closeMenu();
+          }
+        });
+
+        // Zatvaranje klikom izvan zaglavlja
+        document.addEventListener("click", (event) => {
+          const target = event.target;
+
+          if (
+            isOpen() &&
+            target instanceof Node &&
+            !header.contains(target)
+          ) {
+            closeMenu();
+          }
+        });
+
+        // Zatvaranje tasterom Escape
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && isOpen()) {
+            closeMenu();
+            trigger.focus();
+          }
+        });
+
+        // Zatvaranje pri prelasku na desktop prikaz
+        window.addEventListener("resize", () => {
+          if (!isMobile()) {
+            closeMenu();
+          }
+        });
+      };
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initMobileMenu, {
+          once: true,
+        });
+      } else {
+        initMobileMenu();
+      }
+    </script>
+  </body>
+</html>

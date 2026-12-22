@@ -8,7 +8,7 @@ export async function getStaticPaths() {
   const schedules = await getCollection("schedule");
 
   return schedules.map((schedule) => ({
-    params: { date: schedule.data.date }, // Paths: /program/2026-01-16, /program/2026-01-17, etc.
+    params: { date: schedule.data.date }, // Paths: /program/2026-12-24, /program/2026-12-25, etc.
   }));
 }
 
@@ -23,7 +23,15 @@ const episodes = schedule
 <Base
   title="Program"
 >
-      <h1 class="mb-4">Program {date}</h1>
+    <div class="program-page-heading">
+ <div class="program-kicker">STUDIO 63 / RASPORED EMITOVANJA</div>
+
+  <h1>PROGRAM</h1>
+
+  <div class="program-date">
+    {date.split("-").reverse().join(".")}
+  </div>
+</div>
       {episodes.length > 0 ? (
         <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
           {episodes.map((episode) => (
@@ -38,3 +46,50 @@ const episodes = schedule
     </main>
   </body>
 </Base>
+<style>
+  .program-page-heading {
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+
+    background-color: #292522;
+    color: #F2E6D8;
+
+    border: 3px solid #F2E6D8;
+    border-radius: 0;
+
+    padding: 1.5rem 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .program-kicker {
+    color: #E7562B;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.75rem;
+  }
+
+  .program-page-heading h1 {
+    font-family: "Futura", sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #F2E6D8;
+    margin: 0 0 1rem;
+  }
+
+  .program-date {
+    display: inline-block;
+    background-color: #E7562B;
+    color: #FFFFFF;
+
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+
+    padding: 0.45rem 1rem;
+  }
+</style>

@@ -1,42 +1,106 @@
 ---
-import { Image } from "astro:assets";
 import slugify from "slugify";
 
-const { title, start, end, authors, image, description, scheduleDate } = Astro.props;
+const { title, start, end, authors, description } = Astro.props;
 
-const year = scheduleDate.split("-")[0].slice(-2);
+// Učitavanje originalnih slika bez Astro optimizacije
+const allImages = import.meta.glob<string>(
+  "/src/assets/gen24-25/program/*.{jpg,jpeg,png}",
+  {
+    eager: true,
+    query: "?url",
+    import: "default",
+  }
+);
 
-const episodeSlug = slugify(title, { lower: true, strict: true });
-
-const allImages = import.meta.glob('/src/assets/*/program/*.{jpg,png}', { eager: true });
-
-const derivedImageEntry = Object.entries(allImages).find(([path, module]) => {
-  return path.includes(`${year}`) && path.includes(`${episodeSlug}`);
+// Pretvaranje naslova emisije u naziv fajla
+const episodeSlug = slugify(title, {
+  lower: true,
+  strict: true,
 });
 
-const derivedImage = derivedImageEntry ? derivedImageEntry[1].default : null;
+// Pronalaženje odgovarajućeg postera
+const derivedImageEntry = Object.entries(allImages).find(([path]) => {
+  const filename =
+    path.split("/").pop()?.replace(/\.(jpg|jpeg|png)$/i, "") ?? "";
+
+  return (
+    slugify(filename, {
+      lower: true,
+      strict: true,
+    }) === episodeSlug
+  );
+});
+
+const derivedImage = derivedImageEntry ? derivedImageEntry[1] : null;
 ---
+
 <div class="card h-100">
   <div class="card-body d-flex flex-column">
     <h5 class="card-title">{title}</h5>
+
     <p class="card-subtitle mb-2 text-muted">
       {start} - {end}
     </p>
-    {authors && <p class="card-text fst-italic">autori: {authors}</p>}
-    {derivedImage ? (
-      <Image
-        src={derivedImage} // Resolved image import
-        alt={`Dizajn za: ${title}`}
-        format="webp"
-        width={300}
-        height={300}
-        class="img-fluid my-3 rounded"
-      />
-    ) : (
-      <p class="text-muted">Slika nije dostupna.</p>
-    )}
-    {description && (
-      <div class="card-text" dangerouslySetInnerHTML={{ __html: description }}></div>
-    )}
+
+    {
+      authors && (
+        <p class="card-text fst-italic">
+          autori: {authors}
+        </p>
+      )
+    }
+
+    {
+      derivedImage ? (
+        <img
+          src={derivedImage}
+          alt={`Dizajn za: ${title}`}
+          class="episode-poster img-fluid my-3"
+          loading="lazy"
+          decoding="async"
+          data-lightbox
+        />
+      ) : (
+        <p class="text-muted">Slika nije dostupna.</p>
+      )
+    }
+
+    {
+      description && (
+        <div class="card-text" set:html={description}></div>
+      )
+    }
   </div>
 </div>
+
+<style>
+  .card {
+    border-radius: 0 !important;
+  }
+
+  .episode-poster {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+
+    /* Okvir samo oko postera */
+    border: 3px solid #292522;
+    border-radius: 0 !important;
+    box-shadow: 5px 5px 0 #C65A0F;
+    padding: 0;
+    background: transparent;
+  }
+
+  .card-title {
+    font-family: "Futura", sans-serif;
+    font-weight: 700;
+    font-size: 1.35rem;
+    line-height: 1.2;
+    color: #292522;
+    margin-bottom: 0.75rem;
+  }
+</style>
