@@ -6,6 +6,8 @@ export default defineConfig({
   output: 'static',
   buildDir: './build',
   scopedStyleStrategy: 'class',
+  // Astro 7 defaults to 'jsx', which drops whitespace between inline elements
+  compressHTML: true,
   vite: {
     resolve: {
       alias: {
