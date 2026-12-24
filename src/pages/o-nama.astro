@@ -1,8 +1,55 @@
 ---
+import Base from "@layouts/Base.astro";
 import "/src/styles/o_nama.css";
+import { streams } from "@config/streams";
 ---
 
-<div class="about-us-text">
-  <h1>O nama</h1>
-  <p>Ovde ide tekst o sajtu.</p>
-</div>
+<Base title="O nama">
+  <div class="about-us-text">
+    <h1>O nama</h1>
+    <p>
+      Studio 63 je studentski radijski eksperiment studenata Katedre za
+      snimanje i dizajn zvuka Fakulteta dramskih umetnosti u Beogradu.
+    </p>
+    <p>
+      Program u celosti osmišljavaju, snimaju i realizuju studenti: od
+      autorskih emisija i razgovora do muzike i zvučnih eksperimenata. Radio
+      se emituje uživo putem interneta, nekoliko puta godišnje kao vežba na predmetu Snimanje i dizajn zvuka za radio. 
+    </p>
+    <p>
+      Mentorstvo: Zdravko Maljković, Slobodan Mihajlović
+    </p>
+
+    <h2>Streamovi</h2>
+    <ul>
+      {streams.filter((s) => s.enabled).map((s) => (
+        <li>
+          <a href={s.url} target="_blank" rel="noopener noreferrer">{s.url}</a>
+        </li>
+      ))}
+    </ul>
+
+    <h2>Kontakt</h2>
+    <ul>
+      <li><a href="mailto:program@studio63.rs">program@studio63.rs</a></li>
+      <li>
+        <a href="https://www.instagram.com/studio63fdu/" target="_blank" rel="noopener noreferrer">Instagram</a>
+      </li>
+      <li>
+        <a href="https://www.facebook.com/studio63fdu" target="_blank" rel="noopener noreferrer">Facebook</a>
+      </li>
+      <li>
+        <a href="https://www.youtube.com/@studio63fdu" target="_blank" rel="noopener noreferrer">YouTube</a>
+      </li>
+      <li>
+        <a href="https://www.instagram.com/snimanje_i_dizajn_zvuka_fdu/" target="_blank" rel="noopener noreferrer">Katedra za snimanje i dizajn zvuka FDU na Instagramu</a>
+      </li>
+      <li>
+        <a href="https://github.com/lukacvetko/studio63-astro" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </li>
+      <li>
+        <a href="https://www.fdu.bg.ac.rs/" target="_blank" rel="noopener noreferrer">Fakultet dramskih umetnosti u Beogradu (FDU)</a>
+      </li>
+    </ul>
+  </div>
+</Base>

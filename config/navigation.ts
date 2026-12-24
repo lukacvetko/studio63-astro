@@ -10,16 +10,15 @@ export const mainNav = [
     href: "/",
   },
   {
-    label: "Program - Dan 1",
+    label: "Dan 1",
     href: "/program/2026-12-24",
   },
   {
-    label: "Program - Dan 2",
+    label: "Dan 2",
     href: "/program/2026-12-25",
   },
- /* {
+  {
     label: "O nama",
     href: "/o-nama",
-  },
- */
+  }
 ];
