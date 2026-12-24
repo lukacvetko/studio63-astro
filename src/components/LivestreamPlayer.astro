@@ -1,16 +1,10 @@
 ---
-import { streams } from "@config/streams";
 import { getSchedule } from "@scripts/schedule";
-import { getLoader } from "@scripts/loaders/_index";
+import { getEnabledStreams } from "@scripts/streams";
 
 const { popout = true } = Astro.props;
 
-// "U plejeru" link računa se pri buildu, nepoznat loader ruši build
-const enabled = await Promise.all(
-  streams
-    .filter((s) => s.enabled)
-    .map(async (s) => ({ ...s, external: (await getLoader(s.loader)).externalUrl(s.url) }))
-);
+const enabled = await getEnabledStreams();
 
 const days = await getSchedule();
 const allEpisodes = days.flatMap((d) => d.episodes.map((ep) => ({ ...ep, date: d.date })));
@@ -83,7 +77,7 @@ const allEpisodes = days.flatMap((d) => d.episodes.map((ep) => ({ ...ep, date: d
 <script>
   import type { Mounted } from "@scripts/loaders/_types";
   import { getLoader } from "@scripts/loaders/_index";
-  import { h } from "@scripts/loaders/_util";
+  import { getJson, h } from "@scripts/loaders/_util";
   import { TZ } from "@config/constants";
 
   type Stream = { id: string; loader: string; label: string; description?: string; url: string; insecureUrl?: string; slave?: boolean; external: string };
@@ -93,10 +87,9 @@ const allEpisodes = days.flatMap((d) => d.episodes.map((ep) => ({ ...ep, date: d
   const FALLBACK = "Prenos trenutno nije aktivan.";
 
   function init(root: HTMLElement) {
-    const streams: Stream[] = JSON.parse(root.dataset.streams!).map((s: Stream) => ({
-      ...s,
-      url: (location.protocol === "http:" && s.insecureUrl) || s.url,
-    }));
+    const resolve = (list: Stream[]) =>
+      list.map((s) => ({ ...s, url: (location.protocol === "http:" && s.insecureUrl) || s.url }));
+    let streams = resolve(JSON.parse(root.dataset.streams!));
     const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
     const stage = $("[data-stage]");
     const media = $("[data-media]");
@@ -231,6 +224,8 @@ const allEpisodes = days.flatMap((d) => d.episodes.map((ep) => ({ ...ep, date: d
 
     $("[data-reload]").onclick = async () => {
       stop();
+      // Nedostupna lista: ostaje stara
+      streams = await getJson("/streams.json").then(resolve, () => streams);
       for (const name of new Set(streams.map((s) => s.loader))) {
         (await getLoader(name)).reset?.();
       }

@@ -39,6 +39,6 @@ export const streams: StreamConfig[] = [
     slave: true,
     label: "Backup",
     description: "Prenos na YouTube kanalu",
-    url: "https://youtube.com/live/5hggh5rfXvo",
+    url: "https://youtube.com/live/Df2ZxTzhWyE",
   },
 ];
