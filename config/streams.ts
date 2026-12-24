@@ -30,13 +30,12 @@ export const streams: StreamConfig[] = [
     url: "https://frekvenca.eu:8443/studio63_direct",
     insecureUrl: "http://frekvenca.eu:8000/studio63_direct",
   },
-  // {
-  //   id: "youtube",
-  //   loader: "youtube",
-  //   // YouTube nema proveru dostupnosti: uključen znači dostupan
-  //   enabled: false,
-  //   label: "YouTube",
-  //   description: "Prenos na YouTube kanalu",
-  //   url: "https://www.youtube.com/watch?v=VIDEO_ID",
-  // },
+  {
+    id: "youtube",
+    loader: "youtube",
+    enabled: true,
+    label: "Backup",
+    description: "Prenos na YouTube kanalu",
+    url: "https://youtube.com/live/5hggh5rfXvo",
+  },
 ];
