@@ -1,10 +1,10 @@
 ---
-import { STREAM_URL } from "@config/constants";
 import Base from "@layouts/Base.astro";
 import Logo from "@assets/gen24-25/logo2.png";
 import FrontpageLogo from "@assets/gen24-25/logo.png";
 import ScheduleImage from "@assets/gen24-25/program.png";
 import PosterCarousel from "@components/PosterCarousel.astro";
+import LivestreamPlayer from "@components/LivestreamPlayer.astro";
 
 import IgIcon from "@assets/icons/instagram-brands.png";
 import FbIcon from "@assets/icons/facebook-brands.png";
@@ -15,10 +15,8 @@ import MailIcon from "@assets/icons/envelope-solid.png";
 <Base title="Početna" description="">
   <div class="row">
     <div class="col-lg-12">
-      <div class="top-text header-text text-center">
-        <audio id="stream" preload="none" controls class="audio-player">
-          <source src={STREAM_URL} type="audio/mpeg" />
-        </audio>
+      <div class="top-text header-text">
+        <LivestreamPlayer />
       </div>
     </div>
   </div>

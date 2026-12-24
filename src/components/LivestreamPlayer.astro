@@ -1,0 +1,521 @@
+---
+import { streams } from "@config/streams";
+import { getSchedule } from "@scripts/schedule";
+import { getLoader } from "@scripts/loaders/_index";
+
+const { popout = true } = Astro.props;
+
+// "U plejeru" link računa se pri buildu, nepoznat loader ruši build
+const enabled = await Promise.all(
+  streams
+    .filter((s) => s.enabled)
+    .map(async (s) => ({ ...s, external: (await getLoader(s.loader)).externalUrl(s.url) }))
+);
+
+const days = await getSchedule();
+const allEpisodes = days.flatMap((d) => d.episodes.map((ep) => ({ ...ep, date: d.date })));
+---
+
+<section class="live-player" data-live-player data-streams={JSON.stringify(enabled)}>
+  <div class="lp-stage" data-stage data-mode="idle" hidden>
+    <div class="lp-media" data-media></div>
+
+    <div class="lp-episodes">
+      <p class="lp-status" data-status hidden></p>
+      <p class="lp-episode-label" data-episode-label hidden></p>
+      {
+        allEpisodes.map((ep) => (
+          <div class="lp-episode" data-episode data-start={ep.startIso} data-end={ep.endIso} hidden>
+            <h2 class="lp-episode-title">{ep.title}</h2>
+            {ep.authors && <p class="lp-episode-authors">{ep.authors}</p>}
+            <p class="lp-episode-time">{ep.start} – {ep.end}</p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="lp-bar" data-bar hidden>
+    <div class="lp-toggle" data-toggle role="group" aria-label="Izbor streama" hidden></div>
+    <div class="lp-actions">
+      <a class="lp-btn" data-external target="_blank" rel="noopener" hidden>U plejeru</a>
+      {popout && <a class="lp-btn" href="/live" data-popout>U novom prozoru</a>}
+      <button type="button" class="lp-btn" data-reload>Ponovo učitaj</button>
+    </div>
+  </div>
+
+  <noscript>
+    <ul class="lp-noscript">
+      {
+        enabled.map((s) => (
+          <li>
+            <a href={s.url}>{s.label}</a>
+            {s.description && ` – ${s.description}`}
+            {" · "}
+            <a href={s.external}>otvori u plejeru</a>
+          </li>
+        ))
+      }
+    </ul>
+  </noscript>
+
+  <div class="lp-schedule">
+    {
+      days.map((d) => (
+        <section data-day={d.date}>
+          <h3>{d.date.split("-").reverse().join(".")}</h3>
+          <ol>
+            {d.episodes.map((ep) => (
+              <li data-start={ep.startIso} data-end={ep.endIso}>
+                <div class="lp-slot-time">
+                  <time datetime={ep.startIso}>{ep.start}</time>–<time datetime={ep.endIso}>{ep.end}</time>
+                </div>
+                <div class="lp-slot-title">{ep.title}</div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  import type { Mounted } from "@scripts/loaders/_types";
+  import { getLoader } from "@scripts/loaders/_index";
+  import { h } from "@scripts/loaders/_util";
+  import { TZ } from "@config/constants";
+
+  type Stream = { id: string; loader: string; label: string; description?: string; url: string; insecureUrl?: string; external: string };
+
+  const POLL_MS = 15_000;
+  const STALL_MS = 10_000;
+  const FALLBACK = "Prenos trenutno nije aktivan.";
+
+  function init(root: HTMLElement) {
+    const streams: Stream[] = JSON.parse(root.dataset.streams!).map((s: Stream) => ({
+      ...s,
+      url: (location.protocol === "http:" && s.insecureUrl) || s.url,
+    }));
+    const $ = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const stage = $("[data-stage]");
+    const media = $("[data-media]");
+    const status = $("[data-status]");
+    const toggle = $("[data-toggle]");
+    const external = $<HTMLAnchorElement>("[data-external]");
+    const label = $("[data-episode-label]");
+    const cards = [...root.querySelectorAll<HTMLElement>("[data-episode]")];
+    const days = [...root.querySelectorAll<HTMLElement>("[data-day]")];
+    const slots = [...root.querySelectorAll<HTMLElement>("[data-day] li")];
+
+    let online: Stream[] = [];
+    let current: { stream: Stream; mounted: Mounted } | null = null;
+    // Svaki stop() poništava mount() koji je još u toku
+    let token = 0;
+
+    const setMode = (mode: string) => (stage.dataset.mode = mode);
+    const setStatus = (text: string) => {
+      status.textContent = text;
+      status.hidden = !text;
+    };
+
+    function renderToggle() {
+      toggle.replaceChildren(
+        ...online.map((s) => {
+          const b = h("button", {
+            type: "button",
+            className: "lp-btn",
+            textContent: s.label,
+            title: s.description ?? "",
+            onclick: () => play(s),
+          });
+          b.setAttribute("aria-pressed", String(current?.stream.id === s.id));
+          return b;
+        })
+      );
+      toggle.hidden = online.length < 2;
+    }
+
+    async function checkAll() {
+      const results = await Promise.all(
+        streams.map(async (s) => (await getLoader(s.loader)).check(s.url).catch(() => false))
+      );
+      online = streams.filter((_, i) => results[i]);
+      renderToggle();
+    }
+
+    function stop() {
+      token++;
+      current?.mounted.destroy();
+      current = null;
+      media.replaceChildren();
+      external.hidden = true;
+      setMode("idle");
+    }
+
+    function idle(text = online.length ? "" : FALLBACK) {
+      stop();
+      setStatus(text);
+      renderToggle();
+      updateEpisode();
+    }
+
+    function fail(s: Stream) {
+      online = online.filter((o) => o.id !== s.id);
+      online[0] ? play(online[0]) : idle();
+    }
+
+    function watch(m: HTMLMediaElement, my: number) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const failNow = () => my === token && current && fail(current.stream);
+      m.addEventListener("error", failNow);
+      for (const ev of ["stalled", "waiting"]) {
+        m.addEventListener(ev, () => {
+          clearTimeout(timer);
+          timer = setTimeout(failNow, STALL_MS);
+        });
+      }
+      m.addEventListener("playing", () => clearTimeout(timer));
+      // Blokiran autoplay: loader prikazuje sopstveno dugme za pokretanje
+      m.play().catch(() => {});
+    }
+
+    async function play(s: Stream) {
+      stop();
+      const my = token;
+      setMode("loading");
+      setStatus("Učitavanje…");
+      try {
+        const mounted = await (await getLoader(s.loader)).mount(media, s.url);
+        if (my !== token) return mounted.destroy();
+        current = { stream: s, mounted };
+        setMode(mounted.kind);
+        setStatus("");
+        external.href = s.external;
+        external.hidden = false;
+        if (mounted.media) watch(mounted.media, my);
+      } catch {
+        if (my === token) fail(s);
+      }
+      renderToggle();
+      updateEpisode();
+    }
+
+    async function start() {
+      stop();
+      setStatus("Provera prenosa…");
+      await checkAll();
+      online[0] ? play(online[0]) : idle();
+    }
+
+    function updateEpisode() {
+      const now = Date.now();
+      const isNow = (el: HTMLElement) =>
+        Date.parse(el.dataset.start!) <= now && now < Date.parse(el.dataset.end!);
+
+      const live = cards.find(isNow);
+      const shown = live ?? cards.find((c) => Date.parse(c.dataset.start!) > now);
+      cards.forEach((c) => (c.hidden = c !== shown));
+      label.textContent = live ? "Sada u programu" : "Sledi";
+      label.hidden = !shown;
+
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(now);
+      const day =
+        days.find((d) => d.dataset.day === today) ??
+        days.find((d) => d.dataset.day! > today) ??
+        days.at(-1);
+      days.forEach((d) => (d.hidden = d !== day));
+      slots.forEach((li) => li.classList.toggle("is-now", isNow(li)));
+    }
+
+    $("[data-reload]").onclick = async () => {
+      stop();
+      for (const name of new Set(streams.map((s) => s.loader))) {
+        (await getLoader(name)).reset?.();
+      }
+      start();
+    };
+
+    root.querySelector<HTMLAnchorElement>("[data-popout]")?.addEventListener("click", (e) => {
+      const win = window.open(
+        (e.currentTarget as HTMLAnchorElement).href,
+        "studio63-live",
+        "width=960,height=900"
+      );
+      if (!win) return; // popup blokiran: link se otvara normalno
+      e.preventDefault();
+      idle("Prenos je otvoren u novom prozoru.");
+      setMode("popout");
+    });
+
+    setInterval(async () => {
+      updateEpisode();
+      // Poll samo dok ništa ne svira (ne i dok je prenos u drugom prozoru)
+      if (stage.dataset.mode !== "idle") return;
+      await checkAll();
+      if (online[0] && stage.dataset.mode === "idle") play(online[0]);
+    }, POLL_MS);
+
+    stage.hidden = false;
+    $("[data-bar]").hidden = false;
+    updateEpisode();
+    start();
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-live-player]").forEach(init);
+</script>
+
+<style>
+  .live-player {
+    width: 100%;
+    color: #F2E6D8;
+    text-align: left;
+    background-color: #292522;
+    border: 3px solid #F2E6D8;
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(14rem, 1fr);
+    grid-template-areas:
+      "stage schedule"
+      "bar bar";
+    gap: 1rem;
+    container-type: inline-size;
+  }
+
+  .lp-stage {
+    grid-area: stage;
+    position: relative;
+    width: 100%;
+    /* Uvek 16:9 pune širine, da se visina ne menja pri promeni video/audio */
+    height: calc(100cqw * 9 / 16);
+    container-type: size;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 2px solid transparent;
+  }
+
+  .lp-media {
+    display: none;
+  }
+
+  [data-mode="video"] .lp-media,
+  [data-mode="audio"] .lp-media {
+    display: block;
+  }
+
+  .lp-stage[data-mode="video"] {
+    background-color: #1d1a18;
+    border-color: #51443B;
+  }
+
+  [data-mode="video"] .lp-media {
+    flex: 1;
+    min-height: 0;
+  }
+
+  [data-mode="video"] .lp-episodes {
+    display: none;
+  }
+
+  [data-mode="audio"] .lp-media {
+    order: 2;
+    flex: 0 0 auto;
+    padding: 0.5rem;
+  }
+
+  .lp-media :global(iframe),
+  .lp-media :global(video),
+  .lp-media :global(.mistvideo) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  /* Kontrole za audio pravi icecast loader */
+  .lp-media :global(.lp-audio) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .live-player .lp-media :global(.lp-audio .lp-btn) {
+    display: flex;
+    padding: 0.4rem;
+  }
+
+  .lp-media :global(.lp-audio input[type="range"]) {
+    flex: 1 1 8rem;
+    accent-color: #E7562B;
+  }
+
+  .lp-media :global(video) {
+    color-scheme: dark;
+    accent-color: #E7562B;
+    background-color: #1d1a18;
+  }
+
+  [data-mode="audio"] .lp-media :global(.mistvideo) {
+    height: auto;
+  }
+
+  .lp-episodes {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .lp-episode-title {
+    font-family: "Futura", sans-serif;
+    font-size: clamp(1.5rem, 7cqw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    color: #F2E6D8;
+    margin: 0 0 0.5rem;
+  }
+
+  .lp-episode-authors {
+    font-size: clamp(0.9rem, 2.5cqw, 1.25rem);
+    font-style: italic;
+    margin: 0 0 0.5rem;
+  }
+
+  .lp-episode-time {
+    font-size: clamp(0.9rem, 2.5cqw, 1.25rem);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #E7562B;
+    margin: 0;
+  }
+
+  .lp-status,
+  .lp-episode-label {
+    text-align: center;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin: 0 0 0.75rem;
+  }
+
+  .lp-episode-label {
+    color: #E7562B;
+    text-transform: uppercase;
+  }
+
+  .lp-bar {
+    grid-area: bar;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.25rem;
+  }
+
+  .lp-toggle,
+  .lp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .lp-actions {
+    margin-left: auto;
+  }
+
+  /* Dugmad za izbor streama pravi JS, bez scoped klase */
+  .live-player :global(.lp-btn) {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-decoration: none;
+    color: #FFFFFF;
+    background-color: #E7562B;
+    border: 2px solid #E7562B;
+    border-radius: 0;
+  }
+
+  .live-player :global(.lp-btn:hover),
+  .live-player :global(.lp-btn[aria-pressed="true"]) {
+    color: #292522;
+    background-color: #F2E6D8;
+  }
+
+  /* Bez JS-a linkovi stoje na mestu plejera */
+  noscript {
+    grid-area: stage;
+  }
+
+  .lp-noscript a {
+    color: #F2E6D8;
+    text-decoration: underline;
+  }
+
+  .lp-schedule {
+    grid-area: schedule;
+    /* Visinu reda određuje 16:9 stage, raspored skroluje */
+    contain: size;
+    overflow: auto;
+  }
+
+  /* Video zauzima ceo okvir, raspored se prikazuje samo uz audio/offline */
+  .live-player:has(.lp-stage[data-mode="video"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "stage" "bar";
+  }
+
+  .live-player:has(.lp-stage[data-mode="video"]) .lp-schedule {
+    display: none;
+  }
+
+  @media (max-width: 767.98px) {
+    .live-player {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "stage" "bar" "schedule";
+    }
+
+    .lp-schedule {
+      contain: none;
+    }
+  }
+
+  .lp-schedule h3 {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #F2E6D8;
+    margin: 0 0 0.5rem;
+    padding: 0 0.5rem;
+  }
+
+  .lp-schedule ol {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+  }
+
+  .lp-schedule li {
+    padding: 0.3rem 0.5rem;
+    line-height: 1.25;
+  }
+
+  .lp-slot-time {
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+
+  .lp-slot-title {
+    font-weight: 600;
+  }
+
+  .lp-schedule li.is-now {
+    color: #FFFFFF;
+    background-color: #E7562B;
+  }
+</style>

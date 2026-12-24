@@ -1,0 +1,41 @@
+---
+import Base from "@layouts/Base.astro";
+import LivestreamPlayer from "@components/LivestreamPlayer.astro";
+import Logo from "@assets/gen24-25/logo2.png";
+---
+
+<Base title="Uživo" bare>
+  <div class="live-page">
+    <img src={Logo.src} class="live-logo" alt="Studio 63" />
+    <LivestreamPlayer popout={false} />
+  </div>
+</Base>
+
+<style>
+  :global(.main-banner--bare) {
+    padding: 0.25rem 0;
+    justify-content: flex-start;
+  }
+
+  :global(.main-banner--bare > .container) {
+    max-width: none;
+    padding: 0 0.25rem;
+  }
+
+  .live-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .live-page :global(.live-player) {
+    padding: 0.5rem;
+    gap: 0.5rem;
+  }
+
+  .live-logo {
+    max-height: 48px;
+    width: auto;
+  }
+</style>

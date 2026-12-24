@@ -10,6 +10,8 @@ const {
   title = "Studio 63, Fakultet dramskih umetnosti",
   description = "Slušajte studentski radijski eksperiment studenata Katedre za snimanje i dizajn zvuka.",
   favicon = FrontpageLogo.src,
+  // Bez zaglavlja i futera (npr. /live popup)
+  bare = false,
 } = Astro.props;
 ---
 
@@ -45,6 +47,7 @@ const {
 
   <body>
     <!-- Header -->
+    {!bare && (
     <header
       class="header-area header-sticky wow slideInDown"
       data-wow-duration="0.75s"
@@ -58,20 +61,20 @@ const {
         </div>
       </div>
     </header>
+    )}
 
     <!-- Glavni sadržaj -->
-    <div class="main-banner">
+    <div class={bare ? "main-banner main-banner--bare" : "main-banner"}>
       <div class="container">
         <slot />
       </div>
 
-      <div class="footer">
-        <a href={STREAM_URL}>Direktan link do streama</a>
-      </div>
+      {!bare && (
+        <div class="footer">
+          <a href={STREAM_URL}>Direktan link do streama</a>
+        </div>
+      )}
     </div>
-
-    <!-- Skripte sajta -->
-    <script src="/scripts/site.js" defer></script>
 
     <!-- Uvećavanje slika -->
     <ImageLightbox />
