@@ -1,5 +1,5 @@
 import type { Mounted } from "./_types";
-import { h } from "./_util";
+import { getJson, h } from "./_util";
 
 // watch?v=ID, youtu.be/ID, /live/ID, /embed/ID
 function videoId(url: string) {
@@ -7,8 +7,21 @@ function videoId(url: string) {
   return u.searchParams.get("v") ?? u.pathname.split("/").filter(Boolean).pop() ?? "";
 }
 
-// shortcut: browser ne može da proveri da li je YouTube prenos uživo; uključen = dostupan
-export const check = async (_url: string) => true;
+// Ključ iz .env završava u javnom JS-u; štiti ga ograničenje na studio63.rs u Google Cloud konzoli
+const API_KEY = import.meta.env.PUBLIC_YOUTUBE_API_KEY;
+
+export async function check(url: string): Promise<boolean> {
+  // Bez ključa nema provere: uključen = dostupan
+  if (!API_KEY) return true;
+  try {
+    const { items } = await getJson(
+      `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(videoId(url))}&key=${API_KEY}`
+    );
+    return items?.[0]?.snippet?.liveBroadcastContent === "live";
+  } catch {
+    return false;
+  }
+}
 
 export async function mount(el: HTMLElement, url: string): Promise<Mounted> {
   const iframe = h("iframe", {

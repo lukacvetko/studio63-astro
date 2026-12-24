@@ -86,7 +86,7 @@ const allEpisodes = days.flatMap((d) => d.episodes.map((ep) => ({ ...ep, date: d
   import { h } from "@scripts/loaders/_util";
   import { TZ } from "@config/constants";
 
-  type Stream = { id: string; loader: string; label: string; description?: string; url: string; insecureUrl?: string; external: string };
+  type Stream = { id: string; loader: string; label: string; description?: string; url: string; insecureUrl?: string; slave?: boolean; external: string };
 
   const POLL_MS = 15_000;
   const STALL_MS = 10_000;
@@ -140,7 +140,8 @@ const allEpisodes = days.flatMap((d) => d.episodes.map((ep) => ({ ...ep, date: d
       const results = await Promise.all(
         streams.map(async (s) => (await getLoader(s.loader)).check(s.url).catch(() => false))
       );
-      online = streams.filter((_, i) => results[i]);
+      // slave je dostupan samo dok je dostupan i master (prvi uključeni stream)
+      online = streams.filter((s, i) => results[i] && (!s.slave || results[0]));
       renderToggle();
     }
 

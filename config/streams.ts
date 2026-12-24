@@ -7,6 +7,8 @@ export type StreamConfig = {
   label: string;
   description?: string;
   url: string;
+  // Slave se prikazuje samo dok radi master, prvi uključeni stream u nizu
+  slave?: boolean;
   // Za stranice preko http-a (npr. astro dev): Mist odbacuje izvore drugog protokola
   insecureUrl?: string;
 };
@@ -34,6 +36,7 @@ export const streams: StreamConfig[] = [
     id: "youtube",
     loader: "youtube",
     enabled: true,
+    slave: true,
     label: "Backup",
     description: "Prenos na YouTube kanalu",
     url: "https://youtube.com/live/5hggh5rfXvo",
